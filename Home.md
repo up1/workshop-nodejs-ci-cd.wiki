@@ -32,29 +32,37 @@ newman run day01.postman_collection.json -r cli,junit'''
 
 ```
 pipeline {
-    agent none
+    agent any
+
     stages {
-        stage('Run Tests') {
+        stage('demo01') {
+            steps {
+                git branch: 'main', url: 'https://github.com/up1/workshop-nodejs-ci-cd.git'
+                sh '''npm install
+npm test'''
+            }
+        }
+        stage('demo-parallel') {
             parallel {
-                stage('Test On Windows') {
-                    agent {
-                        label "windows"
+                stage('sonarqube') {
+                    steps { 
+                        build wait: false, job: 'sonarqube' 
                     }
-                    steps {
-                        bat "run-tests.bat"
-                    }
-                   
                 }
-                stage('Test On Linux') {
-                    agent {
-                        label "linux"
-                    }
+                stage('deploy') {
                     steps {
-                        sh "run-tests.sh"
+                        sh 'pm2 restart all'
                     }
                 }
             }
         }
+        stage('api-test') {
+            steps {
+                sh '''cd postman
+newman run day01.postman_collection.json -r cli,junit'''
+            }
+        }
     }
 }
+
 ```
